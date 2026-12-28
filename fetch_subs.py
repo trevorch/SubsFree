@@ -145,8 +145,9 @@ def write_output(urls):
     if load_old_urls() == urls:
         print("[=] 结果无变化，跳过写入")
         return
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
-    lines = [f"# updated: {now}", f"# total: {len(urls)}", ""] + urls
+    #now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    #lines = [f"# updated: {now}", f"# total: {len(urls)}", ""] + urls
+    lines = urls
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     print(f"[+] 已写入 {len(urls)} 条到 {OUTPUT_FILE}")
