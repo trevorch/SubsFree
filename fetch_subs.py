@@ -22,6 +22,11 @@ OUTPUT_FILE = "sub-urls.txt"
 # ---------- 正则：统一 raw string + 双引号，内部不含双引号 ----------
 URL_RE = re.compile(r"https?://[^\s\)\]\>\<\"'`]+")
 
+# <a ...>...</a> 整块（含锚文本）；DOTALL 让跨行也能匹配
+A_BLOCK_RE = re.compile(r"<a\b[^>]*>.*?</a\s*>", re.IGNORECASE | re.DOTALL)
+# 兜底：未闭合的 <a ...> 或孤立的 </a>
+A_TAG_RE = re.compile(r"</?a\b[^>]*>", re.IGNORECASE)
+
 BAD_EXT_RE = re.compile(
     r"\.(png|jpg|jpeg|gif|svg|ico|webp|bmp|tiff"
     r"|zip|rar|7z|tar|gz|bz2|xz"
@@ -37,10 +42,16 @@ GOOD_HINT_RE = re.compile(
 )
 
 
+def strip_anchors(page: str) -> str:
+    """剔除所有 <a> 标签及其内容，避免把导航类超链接当成订阅链接"""
+    page = A_BLOCK_RE.sub(" ", page)
+    return A_TAG_RE.sub(" ", page)
+
+
 def extract_urls(page: str):
     """从单个页面提取链接，保持出现顺序去重"""
     seen, out = set(), []
-    for m in URL_RE.finditer(page):
+    for m in URL_RE.finditer(strip_anchors(page)):
         u = m.group(0).rstrip(".,;:!?)]}>\"'")
         if BAD_EXT_RE.search(u):
             continue
