@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""抓取订阅页所有链接 -> 去重 -> 并发探活 -> 写 sub-urls.txt"""
+"""抓取多个订阅页的所有链接 -> 合并去重 -> 并发探活 -> 写 sub-urls.txt"""
 
 import asyncio
 import base64
@@ -11,7 +11,15 @@ from datetime import datetime, timezone
 
 import aiohttp
 
-SOURCE_URL = "https://raw.githubusercontent.com/mehdirzfx/v2ray-sub/refs/heads/main/README.md"
+# ---------- 源页面列表：任意增删，单个源失败不影响其他源 ----------
+SOURCE_URLS = [
+    "https://raw.githubusercontent.com/mehdirzfx/v2ray-sub/refs/heads/main/README.md",
+    "https://raw.githubusercontent.com/sinspired/airport/main/subs/merged/col.txt",
+    "https://raw.githubusercontent.com/sinspired/airport/main/subs/merged/cm.txt",
+    "https://raw.githubusercontent.com/sinspired/airport/main/subs/merged/scan.txt",
+    "https://raw.githubusercontent.com/trevorch/SubsFree/main/sub-urls.txt",
+]
+
 OUTPUT_FILE = "sub-urls.txt"
 
 CONCURRENCY = 16
@@ -41,7 +49,7 @@ CLASH_KEYS = ("proxies:", "proxy-groups:", "proxy-providers:")
 
 
 def extract_urls(page: str):
-    """提取候选订阅链接，保持出现顺序去重"""
+    """从单个页面提取候选订阅链接，保持出现顺序去重"""
     seen, out = set(), []
     for m in URL_RE.finditer(page):
         u = m.group(0).rstrip(".,;:!?)]}>\"'")
@@ -54,6 +62,19 @@ def extract_urls(page: str):
             continue
         seen.add(key)
         out.append(u)
+    return out
+
+
+def merge_unique(lists):
+    """跨源合并去重，保持首次出现顺序"""
+    seen, out = set(), []
+    for lst in lists:
+        for u in lst:
+            key = u.rstrip("/")
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(u)
     return out
 
 
@@ -75,6 +96,19 @@ def looks_like_subscription(text: str) -> bool:
         return False
     dlow = decoded.lower()
     return any(s in dlow for s in NODE_SIGNS) or any(k in dlow for k in CLASH_KEYS)
+
+
+async def fetch_source(session: aiohttp.ClientSession, url: str) -> str:
+    """抓取单个源页面，失败返回空串（不抛异常，保证其他源继续）"""
+    try:
+        async with session.get(url, timeout=aiohttp.ClientTimeout(total=60)) as r:
+            if r.status != 200:
+                print(f"[!] 源返回 HTTP {r.status}: {url}")
+                return ""
+            return await r.text()
+    except Exception as e:
+        print(f"[!] 源抓取失败: {url} ({type(e).__name__}: {e})")
+        return ""
 
 
 async def check_one(session: aiohttp.ClientSession, url: str):
@@ -122,13 +156,17 @@ async def main():
     # 部分订阅站证书异常，关闭 SSL 校验
     connector = aiohttp.TCPConnector(limit=CONCURRENCY, ssl=False)
     async with aiohttp.ClientSession(connector=connector) as session:
-        print(f"[*] 抓取源页面: {SOURCE_URL}")
-        async with session.get(SOURCE_URL, timeout=aiohttp.ClientTimeout(total=60)) as r:
-            r.raise_for_status()
-            page = await r.text()
+        print(f"[*] 待抓取源数量: {len(SOURCE_URLS)}")
+        pages = await asyncio.gather(*(fetch_source(session, u) for u in SOURCE_URLS))
 
-        candidates = extract_urls(page)
-        print(f"[*] 去重后候选链接: {len(candidates)}")
+        per_source = []
+        for src, page in zip(SOURCE_URLS, pages):
+            got = extract_urls(page) if page else []
+            print(f"[*] {src} -> 候选 {len(got)} 条")
+            per_source.append(got)
+
+        candidates = merge_unique(per_source)
+        print(f"[*] 跨源合并去重后候选链接: {len(candidates)}")
 
         sem = asyncio.Semaphore(CONCURRENCY)
 
