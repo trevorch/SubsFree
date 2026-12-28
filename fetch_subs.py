@@ -1,193 +1,153 @@
 #!/usr/bin/env python3
-"""
-fetch_subs.py
-1. 抓取 README.md 中所有订阅链接并去重
-2. 并发检测每个链接是否能获取到节点配置
-3. 可用的链接写入 sub-urls.txt
-"""
+# -*- coding: utf-8 -*-
+"""抓取订阅页所有链接 -> 去重 -> 并发探活 -> 写 sub-urls.txt"""
 
 import asyncio
+import base64
+import os
 import re
 import sys
-from urllib.parse import urlparse
+from datetime import datetime, timezone
 
 import aiohttp
 
-# ── 配置 ──────────────────────────────────────────────
-README_URL = (
-    "https://raw.githubusercontent.com/"
-    "mehdirzfx/v2ray-sub/refs/heads/main/README.md"
-)
+SOURCE_URL = "https://raw.githubusercontent.com/mehdirzfx/v2ray-sub/refs/heads/main/README.md"
 OUTPUT_FILE = "sub-urls.txt"
-CONCURRENCY = 20          # 并发检测数
-REQUEST_TIMEOUT = 15      # 单个请求超时（秒）
-# 订阅链接常见协议 / 关键字
-SUB_PATTERNS = [
-    r'https?://[^\s<>"\')\]]+',           # 通用 http(s) URL
-]
-# 疑似订阅链接的关键词（URL 中包含任一即认为是订阅）
-SUB_KEYWORDS = re.compile(
-    r'(sub|subscribe|subscription|v2ray|clash|trojan|ss|ssr|'
-    r'vmess|vless|hysteria|hy2|tuic|wireguard|sing-box|meta)',
+
+CONCURRENCY = 16
+TIMEOUT = 20
+RETRY = 1
+MAX_BYTES = 512 * 1024
+
+# ---------- 正则：统一 raw string + 双引号，内部不含双引号 ----------
+URL_RE = re.compile(r"https?://[^\s\)\]\>\<\"'`]+")
+
+BAD_EXT_RE = re.compile(
+    r"\.(png|jpg|jpeg|gif|svg|ico|webp|bmp|tiff"
+    r"|zip|rar|7z|tar|gz|bz2|xz"
+    r"|mp3|mp4|avi|mkv|mov|flac|wav)"
+    r"(?:[?#].*)?$",
     re.IGNORECASE,
 )
-# 明显不是订阅链接的后缀（图片、文档等）
-EXCLUDE_SUFFIX = re.compile(
-    r'\.(png|jpe?g|gif|svg|ico|css|js|html?|pdf|docx?|xlsx?|zip|'
-    rar|7z|tar|gz|mp3|mp4|webp)(\?|$)',
+
+GOOD_HINT_RE = re.compile(
+    r"(sub|subscribe|subscription|v2ray|v2rayng|clash|shadowrocket"
+    r"|trojan|vmess|vless|ssr?|ssd|hysteria|sing-box|surge|quantumult)",
     re.IGNORECASE,
 )
-# ──────────────────────────────────────────────────────
+
+NODE_SIGNS = ("vmess://", "vless://", "trojan://", "ss://", "ssr://", "hysteria://", "hy2://")
+CLASH_KEYS = ("proxies:", "proxy-groups:", "proxy-providers:")
 
 
-def fetch_and_dedup(text: str) -> list[str]:
-    """从文本中提取 URL，过滤并去重，保留顺序。"""
-    seen: set[str] = set()
-    results: list[str] = []
-    for pattern in SUB_PATTERNS:
-        for raw in re.findall(pattern, text):
-            url = raw.rstrip('.,;')
-            if url in seen:
-                continue
-            if EXCLUDE_SUFFIX.search(url):
-                continue
-            # 必须是订阅相关链接
-            if not SUB_KEYWORDS.search(url):
-                continue
-            seen.add(url)
-            results.append(url)
-    return results
-
-
-async def check_subscription(
-    session: aiohttp.ClientSession,
-    url: str,
-    sem: asyncio.Semaphore,
-) -> tuple[str, bool, str]:
-    """检测单个订阅链接是否可获取节点配置。"""
-    headers = {
-        "User-Agent": "Clash/1.0 (GitHub Action Sub Checker)",
-        "Accept": "*/*",
-    }
-    async with sem:
-        for attempt in range(2):  # 最多重试 1 次
-            try:
-                async with session.get(
-                    url,
-                    headers=headers,
-                    timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
-                    allow_redirects=True,
-                    ssl=False,
-                ) as resp:
-                    if resp.status != 200:
-                        return url, False, f"HTTP {resp.status}"
-                    body = await resp.read()
-                    # 订阅内容一般不会太大（<10MB）也不会太小（>50B）
-                    if len(body) < 50:
-                        return url, False, "body too small"
-                    if len(body) > 10 * 1024 * 1024:
-                        return url, False, "body too large"
-                    # 检查是否是 base64 编码的节点列表或 YAML/JSON 配置
-                    text = body[:2048].decode("utf-8", errors="ignore")
-                    # 常见订阅格式特征
-                    indicators = [
-                        "vmess://", "vless://", "trojan://", "ss://", "ssr://",
-                        "hysteria://", "hysteria2://", "hy2://", "tuic://",
-                        "proxies:", "proxy-groups:", "outbounds", "servers",
-                        "mixed-port", "port:", "GENERAL", "START",  # clash/元 surfer
-                    ]
-                    lower = text.lower()
-                    # base64 解码后检查
-                    import base64
-                    decoded = ""
-                    try:
-                        decoded = base64.b64decode(body[:4096]).decode(
-                            "utf-8", errors="ignore"
-                        )
-                    except Exception:
-                        pass
-                    combined = (text + "\n" + decoded).lower()
-                    if any(ind.lower() in combined for ind in indicators):
-                        return url, True, "OK"
-                    # 也可能是纯文本节点列表（每行一个协议链接）
-                    if re.search(
-                        r'(vmess|vless|trojan|ss|ssr)://', combined
-                    ):
-                        return url, True, "OK"
-                    return url, False, "no node indicators found"
-            except asyncio.TimeoutError:
-                if attempt == 1:
-                    return url, False, "timeout"
-            except Exception as exc:
-                if attempt == 1:
-                    return url, False, str(exc)
-        return url, False, "failed after retry"
-
-
-async def validate_all(urls: list[str]) -> list[str]:
-    """并发检测所有链接，返回可用列表。"""
-    sem = asyncio.Semaphore(CONCURRENCY)
-    connector = aiohttp.TCPConnector(limit=CONCURRENCY, ssl=False)
-    valid: list[str] = []
-    async with aiohttp.ClientSession(connector=connector) as session:
-        tasks = [check_subscription(session, u, sem) for u in urls]
-        results = await asyncio.gather(*tasks, return_exceptions=True)
-    for item in results:
-        if isinstance(item, Exception):
-            print(f"  [ERROR] {item}")
+def extract_urls(page: str):
+    """提取候选订阅链接，保持出现顺序去重"""
+    seen, out = set(), []
+    for m in URL_RE.finditer(page):
+        u = m.group(0).rstrip(".,;:!?)]}>\"'")
+        if BAD_EXT_RE.search(u):
             continue
-        url, ok, reason = item
-        status = "✓" if ok else "✗"
-        print(f"  {status} {url}  ({reason})")
-        if ok:
-            valid.append(url)
-    return valid
+        if not GOOD_HINT_RE.search(u):
+            continue
+        key = u.rstrip("/")
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(u)
+    return out
 
 
-async def main() -> int:
-    print("=" * 60)
-    print("Step 1: Fetching README.md ...")
-    print("=" * 60)
-    async with aiohttp.ClientSession() as session:
-        async with session.get(
-            README_URL,
-            timeout=aiohttp.ClientTimeout(total=30),
-            ssl=False,
-        ) as resp:
-            if resp.status != 200:
-                print(f"Failed to fetch README: HTTP {resp.status}")
-                return 1
-            text = await resp.text()
+def looks_like_subscription(text: str) -> bool:
+    if not text or len(text.strip()) < 20:
+        return False
+    low = text.lower()
+    if any(k in low for k in CLASH_KEYS):
+        return True
+    if any(s in low for s in NODE_SIGNS):
+        return True
 
-    urls = fetch_and_dedup(text)
-    print(f"\nFound {len(urls)} unique candidate URLs after dedup:\n")
-    for u in urls:
-        print(f"  - {u}")
+    # 尝试 base64 订阅
+    compact = re.sub(r"\s+", "", text)
+    try:
+        padded = compact + "=" * (-len(compact) % 4)
+        decoded = base64.b64decode(padded, validate=False).decode("utf-8", errors="ignore")
+    except Exception:
+        return False
+    dlow = decoded.lower()
+    return any(s in dlow for s in NODE_SIGNS) or any(k in dlow for k in CLASH_KEYS)
 
-    if not urls:
-        print("\nNo candidate URLs found. Nothing to do.")
-        # 仍然写出空文件，避免流程报错
-        open(OUTPUT_FILE, "w", encoding="utf-8").write("")
-        return 0
 
-    print("\n" + "=" * 60)
-    print(f"Step 2: Validating {len(urls)} subscriptions ...")
-    print("=" * 60)
-    valid = await validate_all(urls)
+async def check_one(session: aiohttp.ClientSession, url: str):
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; SubChecker/1.0)"}
+    for attempt in range(RETRY + 1):
+        try:
+            timeout = aiohttp.ClientTimeout(total=TIMEOUT)
+            async with session.get(url, headers=headers, timeout=timeout,
+                                   allow_redirects=True) as resp:
+                if resp.status != 200:
+                    return None
+                raw = await resp.content.read(MAX_BYTES)
+                if len(raw) < 20:
+                    return None
+                if looks_like_subscription(raw.decode("utf-8", errors="ignore")):
+                    return url
+                return None
+        except Exception:
+            if attempt >= RETRY:
+                return None
+            await asyncio.sleep(1)
+    return None
 
-    print("\n" + "=" * 60)
-    print(f"Step 3: Writing {len(valid)} valid URLs to {OUTPUT_FILE}")
-    print("=" * 60)
+
+def load_old_urls():
+    if not os.path.exists(OUTPUT_FILE):
+        return []
+    with open(OUTPUT_FILE, "r", encoding="utf-8") as f:
+        return [ln.strip() for ln in f if ln.strip() and not ln.startswith("#")]
+
+
+def write_output(urls):
+    """链接集合未变化则不写文件，避免无意义 commit"""
+    if load_old_urls() == urls:
+        print("[=] 结果无变化，跳过写入")
+        return
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    lines = [f"# updated: {now}", f"# total: {len(urls)}", ""] + urls
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
-        f.write("# 可用订阅链接 (自动更新)\n")
-        f.write(f"# 更新时间: {__import__('datetime').datetime.utcnow().isoformat()}Z\n")
-        f.write(f"# 共 {len(valid)} 条\n\n")
-        for u in valid:
-            f.write(u + "\n")
+        f.write("\n".join(lines) + "\n")
+    print(f"[+] 已写入 {len(urls)} 条到 {OUTPUT_FILE}")
 
-    print("\nDone!")
-    return 0
+
+async def main():
+    # 部分订阅站证书异常，关闭 SSL 校验
+    connector = aiohttp.TCPConnector(limit=CONCURRENCY, ssl=False)
+    async with aiohttp.ClientSession(connector=connector) as session:
+        print(f"[*] 抓取源页面: {SOURCE_URL}")
+        async with session.get(SOURCE_URL, timeout=aiohttp.ClientTimeout(total=60)) as r:
+            r.raise_for_status()
+            page = await r.text()
+
+        candidates = extract_urls(page)
+        print(f"[*] 去重后候选链接: {len(candidates)}")
+
+        sem = asyncio.Semaphore(CONCURRENCY)
+
+        async def guarded(u):
+            async with sem:
+                ok = await check_one(session, u)
+                print(("[OK] " if ok else "[--] ") + u)
+                return ok
+
+        results = await asyncio.gather(*(guarded(u) for u in candidates))
+
+    valid = [u for u in results if u]
+    print(f"[*] 可用链接: {len(valid)}")
+    write_output(valid)
 
 
 if __name__ == "__main__":
-    sys.exit(asyncio.run(main()))
+    try:
+        asyncio.run(main())
+    except Exception as e:
+        print(f"[!] 运行失败: {e}", file=sys.stderr)
+        sys.exit(1)
