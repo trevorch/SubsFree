@@ -17,7 +17,6 @@ SOURCE_URLS = [
     "https://raw.githubusercontent.com/sinspired/airport/main/subs/merged/col.txt",
     "https://raw.githubusercontent.com/sinspired/airport/main/subs/merged/cm.txt",
     "https://raw.githubusercontent.com/sinspired/airport/main/subs/merged/scan.txt",
-    "https://raw.githubusercontent.com/trevorch/SubsFree/main/sub-urls.txt",
 ]
 
 OUTPUT_FILE = "sub-urls.txt"
