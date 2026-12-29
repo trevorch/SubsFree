@@ -110,7 +110,6 @@ https://raw.githubusercontent.com/rekt0ro/ProxyRift/main/subscriptions/all-base6
 https://raw.githubusercontent.com/miladtahanian/V2RayCFGDumper/main/sub.txt
 https://raw.githubusercontent.com/Mehinator/Derafsh/main/derafsh_sub.txt
 https://raw.githubusercontent.com/MohammadBahemmat/V2ray-Collector/main/all_servers.txt
-https://raw.githubusercontent.com/kasesm/Free-Config/main/all_sub.txt
 https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/secure/configs.txt
 https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/secure/configs_base64.txt
 https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/robin.nscl.ir.txt
@@ -405,14 +404,12 @@ https://raw.githubusercontent.com/Surfboardv2ray/TGParse/main/python/vless
 https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/protocols/vless.txt
 https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/protocols/vless_base64.txt
 https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/split/reality.txt
-https://raw.githubusercontent.com/kasesm/Free-Config/main/vless_raw.txt
 https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/10ium-V2Hub3-vless
 https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/normal/10ium-V2Hub3-vless
 https://raw.githubusercontent.com/MohammadBahemmat/V2ray-Collector/main/servers/vless_servers.txt
 https://raw.githubusercontent.com/noahclanman/free-xray-gcp/main/output/protocols/vless.txt
 https://raw.githubusercontent.com/noahclanman/free-xray-gcp/main/output/protocols/vless_base64.txt
 https://raw.githubusercontent.com/kort0881/vpn-vless-configs-russia/main/data/githubmirror/ru-sni/vless.txt
-https://raw.githubusercontent.com/kasesm/Free-Config/main/vless_sub.txt
 https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/10ium-V2Hub3-reality
 https://raw.githubusercontent.com/svinakraft-maker/FlareFeed/main/public/vless.txt
 https://raw.githubusercontent.com/SoliSpirit/SolVPN/main/Protocols/vless.txt
@@ -428,8 +425,6 @@ https://raw.githubusercontent.com/MahanKenway/Pusheen-V2Ray/main/configs/vless_s
 https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/zieng2-wl-vless_lite.txt
 https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/Export/v2rayN_PC/BLACK_VLESS_RUS_mobile_v2rayN.txt
 https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/Export/Base64/PROXIES_ONLY/BLACK_VLESS_RUS_mobile_base64.txt
-https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/sinavm-SVM-vless.txt
-https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/normal/sinavm-SVM-vless.txt
 https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/Export/Base64/PROXIES_ONLY/BLACK_VLESS_RUS_base64.txt
 https://raw.githubusercontent.com/kort0881/vpn-vless-configs-russia/main/data/githubmirror/ru-sni-local/vless.txt
 https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/Export/v2rayN_PC/Vless-Reality-White-Lists-Rus-Mobile-v2rayN.txt
@@ -455,10 +450,8 @@ https://raw.githubusercontent.com/SoliSpirit/SolVPN/main/Protocols/vmess.txt
 https://raw.githubusercontent.com/noahclanman/free-xray-gcp/main/output/protocols/vmess.txt
 https://raw.githubusercontent.com/noahclanman/free-xray-gcp/main/output/protocols/vmess_base64.txt
 https://raw.githubusercontent.com/MohammadBahemmat/V2ray-Collector/main/servers/vmess_servers.txt
-https://raw.githubusercontent.com/kasesm/Free-Config/main/vmess_raw.txt
 https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/F0rc3Run_vmess
 https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/normal/F0rc3Run_vmess
-https://raw.githubusercontent.com/kasesm/Free-Config/main/vmess_sub.txt
 https://raw.githubusercontent.com/svinakraft-maker/FlareFeed/main/public/vmess.txt
 https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/sub/splitted/trojan.txt
 https://raw.githubusercontent.com/Surfboardv2ray/TGParse/main/splitted/trojan
@@ -479,9 +472,7 @@ https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/normal/10ium-V2Hub3-t
 https://raw.githubusercontent.com/svinakraft-maker/FlareFeed/main/public/trojan.txt
 https://raw.githubusercontent.com/MahanKenway/Freedom-V2Ray/main/configs/trojan.txt
 https://raw.githubusercontent.com/MahanKenway/Freedom-V2Ray/main/configs/trojan_sub.txt
-https://raw.githubusercontent.com/kasesm/Free-Config/main/trojan_raw.txt
 https://raw.githubusercontent.com/MohammadBahemmat/V2ray-Collector/main/servers/trojan_servers.txt
-https://raw.githubusercontent.com/kasesm/Free-Config/main/trojan_sub.txt
 https://raw.githubusercontent.com/SoliSpirit/SolVPN/main/Protocols/trojan.txt
 https://raw.githubusercontent.com/Leon406/SubCrawler/main/sub/share/tr
 https://raw.githubusercontent.com/pie-with-jam/5ubscrpt10n-Reborn/main/protocols/ss.txt
@@ -503,11 +494,9 @@ https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/10ium-V2Hub3-s
 https://raw.githubusercontent.com/Leon406/SubCrawler/main/sub/share/ss
 https://raw.githubusercontent.com/MahanKenway/Freedom-V2Ray/main/configs/ss.txt
 https://raw.githubusercontent.com/MahanKenway/Freedom-V2Ray/main/configs/ss_sub.txt
-https://raw.githubusercontent.com/kasesm/Free-Config/main/ss_raw.txt
 https://raw.githubusercontent.com/MahanKenway/Pusheen-V2Ray/main/configs/ss.txt
 https://raw.githubusercontent.com/MahanKenway/Pusheen-V2Ray/main/configs/ss_sub.txt
 https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/F0rc3Run_shadowsocks
-https://raw.githubusercontent.com/kasesm/Free-Config/main/ss_sub.txt
 https://raw.githubusercontent.com/MohammadBahemmat/V2ray-Collector/main/servers/ss_servers.txt
 https://raw.githubusercontent.com/ShatakVPN/ConfigForge-V2Ray/main/configs/shadowsocks.txt
 https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/base64/10ium-HiN-VPN-ss
@@ -571,7 +560,6 @@ https://raw.githubusercontent.com/Shayanthn/V2ray-Tester-Pro/main/subscriptions/
 https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/clash/F0rc3Run_shadowsocks.yaml
 https://raw.githubusercontent.com/R3ZARAHIMI/tg-v2ray-configs-every2h/main/Config-jo.yaml
 https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/clash/10ium-V2Hub3-vmess.yaml
-https://raw.githubusercontent.com/10Dream/sub-mod/main/sub/clash/sinavm-SVM-vless.yaml
 https://raw.githubusercontent.com/Diversan313/apex-parser/main/subs/main/alive_bs.yaml
 https://raw.githubusercontent.com/rekt0ro/ProxyRift/main/subscriptions/light-clash.yaml
 https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/Export/Clash/GLOBAL/BLACK_VLESS_RUS_mobile_clash_global.yaml
